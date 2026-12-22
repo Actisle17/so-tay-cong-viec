@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sổ tay công việc</title>
+<meta name="description" content="Checklist hằng ngày có bấm giờ, lên plan tuần và ghi báo cáo vào Google Sheet của bạn.">
+<meta name="theme-color" content="#0a3323">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Lora:wght@400;600;700&family=Mulish:wght@400;600;700;800&family=Nunito:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--head:#0a3323;--hi:#f7f4d5;--bg:light-dark(#f7f4d5,#061a12);--card:light-dark(#fffdf0,#0f2a1e);--ink:light-dark(#0a3323,#f7f4d5);--mute:light-dark(#55654f,#a9c0a8);--line:light-dark(#d9c9a8,#285a43);--soft:light-dark(#e5eed5,#1b4d37);--pri:light-dark(#0a3323,#a9c78a);--pi:light-dark(#f7f4d5,#0a3323);--acc:#d3968c;--ai:#33130f;--err:light-dark(#9a2f3a,#ffb3b3);--ok:light-dark(#146a3f,#8fd9ac);--fh:'Be Vietnam Pro',system-ui,sans-serif;--fb:'Be Vietnam Pro',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--fb);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--soft);color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--acc);color:var(--ai)}.navy{background:var(--pri);color:var(--pi)}
+h1,h2{font-family:var(--fh)}
+.txt{background:none;padding:0 8px;font-weight:600;font-size:14px;color:var(--mute)}
+input,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)}
+:focus-visible{outline:3px solid #6b90ff;outline-offset:2px}
+.w{max-width:620px;margin:auto;padding-inline:16px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--head);color:var(--hi);padding:14px 0 0;position:relative;overflow:hidden}header .w{position:relative}
+#art{position:absolute;right:max(0px,calc(50% - 330px));bottom:42px;width:190px;height:120px;pointer-events:none}#art[hidden]{display:none}
+.top{display:flex;align-items:center;gap:8px}
+h1{font-size:24px;line-height:1.15;margin:0;flex:1;font-weight:700}
+#bGet{background:var(--hi);color:var(--head);min-height:36px;font-size:14px;padding:0 12px;white-space:nowrap}@media(max-width:480px){h1{font-size:20px!important}.top{gap:2px!important}}
+.ic{width:44px;padding:0;background:none;display:grid;place-items:center}.ic svg{width:24px;fill:none;stroke:var(--hi);stroke-width:2;stroke-linecap:round}
+[role=tab] small{display:block;font-size:13px;font-weight:400}
+#clock{padding:10px 160px 12px 0;min-height:104px}
+#total{flex:none;font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#now{font-size:14px;margin-top:6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+[role=tablist]{display:flex;gap:4px}
+[role=tab]{flex:1;border-radius:10px 10px 0 0;background:color-mix(in srgb,var(--hi) 16%,var(--head));color:var(--hi);font-size:15px;line-height:1.25;padding:5px 4px}
+[role=tab][aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header><svg id="art" viewBox="0 0 190 120" aria-hidden="true"></svg><div class="w">
+<div class="top"><h1>Sổ tay công việc</h1><button id="bGet" hidden>Cài app</button><button class="ic" id="bHelp" aria-label="Hướng dẫn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.9M12 17v.2"/></svg></button><button class="ic" id="bSet" aria-label="Cài đặt"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+<div id="clock"><div id="total">0:00</div><div id="now">Tổng giờ hôm nay</div></div>
+<div role="tablist"><button role="tab" id="tToday" aria-selected="true"></button><button role="tab" id="tNext" aria-selected="false"></button><button role="tab" id="tOv" aria-selected="false"></button></div>
+</div></header>
+<style>
+main{padding-block:14px 110px}
+#note{background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+#note button{margin-top:8px}
+form#add{display:flex;gap:8px}form#add input{flex:1}
+.hint{font-size:13px;color:var(--mute);margin:6px 2px 12px}
+#list,#done{list-style:none;margin:0;padding:0}
+#list li{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}
+#list li.run{border:2px solid var(--acc)}
+.t{display:flex;gap:10px;align-items:flex-start}.t b{flex:1;overflow-wrap:anywhere;font-weight:700}
+.t .n{color:var(--mute);font-weight:700}.ms{font-variant-numeric:tabular-nums;font-weight:700}
+.a{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.a .g{flex:1 1 110px}
+.m{display:flex;flex-wrap:wrap;margin:4px 0 -8px -8px}
+.old{font-size:13px;color:var(--err)}
+.empty{padding:34px 10px;text-align:center;color:var(--mute)}.empty b{display:block;color:var(--ink);font-size:18px}
+h2{font-size:16px;margin:20px 0 6px}
+#done li{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--line);align-items:center;font-size:15px}
+#done span{flex:1;overflow-wrap:anywhere}#done small{display:block;font-size:13px;color:var(--ok)}#done small.bad{color:var(--err)}
+</style>
+<main class="w">
+<div id="note" hidden></div>
+<div id="day"><div id="wk" hidden>
+<style>
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px}#days button{padding:6px 0;min-height:62px;font-size:13px;line-height:1.3;font-weight:600;background:var(--card);border:1px solid var(--line)}#days b{display:block;font-size:16px}#days button[aria-pressed=true]{background:var(--pri);color:var(--pi);border-color:var(--pri)}#days small{display:block;font-size:13px;font-weight:400}
+#list li.dh{border:0;background:none;padding:8px 2px 0;margin:0 0 6px;display:flex;align-items:center;font-weight:700}#list li.dh span{flex:1}#list li.dh button{min-height:36px;font-size:14px;padding:0 12px}#list li.no{border-style:dashed;color:var(--mute);font-size:14px;padding:8px 12px;background:none}
+.m input[type=date]{width:auto}
+</style>
+<div class="per"><button id="wP" aria-label="Tuần trước">‹</button><b id="wT"></b><button id="wN" aria-label="Tuần sau">›</button></div><div id="days"></div></div><form id="add"><input id="title" autocomplete="off" maxlength="300" aria-label="Nhiệm vụ mới" placeholder="Nhiệm vụ mới"><button class="navy">Thêm</button></form>
+<p class="hint" id="h1">Dán nhiều dòng cùng lúc, mỗi dòng thành một nhiệm vụ.</p><p class="hint" id="h2" hidden>Dán plan cả tuần một lần: thêm T2:, T3:, CN: ở đầu dòng để app tự chia ngày.</p>
+<ol id="list"></ol></div>
+<section id="ov" hidden>
+<style>
+.per{display:flex;align-items:center;gap:6px;margin:10px 0}.per b{flex:1;text-align:center}.per button{width:44px;padding:0}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;color:var(--mute)}.kpi b{display:block;font-size:22px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:480px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:8px}#bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px;color:var(--mute);white-space:nowrap}#bars i{background:var(--pri);border-radius:5px 5px 0 0;min-height:2px}#bars .off i{background:var(--line)}#bars.mo{gap:2px}#bars.mo span{height:20px;overflow:visible;display:flex;justify-content:center}
+.hd{display:flex;align-items:center;gap:10px;margin-top:20px}.hd h2{flex:1;margin:0}
+#log h3{font-size:14px;margin:14px 0 2px;display:flex;color:var(--mute)}#log h3 span{flex:1}#log p{display:flex;gap:10px;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:15px}#log p span{flex:1;overflow-wrap:anywhere}#log small{display:block;font-size:13px;color:var(--mute)}
+</style>
+<div class="seg"><button id="oW" aria-pressed="true">Tuần</button><button id="oM" aria-pressed="false">Tháng</button></div>
+<div class="per"><button id="oP" aria-label="Kỳ trước">‹</button><b id="oT"></b><button id="oN" aria-label="Kỳ sau">›</button></div>
+<div class="kpi" id="kpi"></div><p class="hint" id="cmp"></p>
+<h2>Số giờ theo ngày</h2><div id="bars"></div>
+<div class="hd"><h2>Công việc đã làm</h2></div><div id="log"></div>
+<div class="end"><button id="oC">Sao chép báo cáo</button><button class="navy" id="oX">Tải Excel</button></div>
+<p class="hint">Tổng quan tính các việc đã bấm Kết thúc trong app, không gồm dòng nhập tay trong Sheet.</p>
+</section>
+<section id="doneBox" hidden><h2>Đã kết thúc</h2><ul id="done"></ul></section>
+</main>
+<style>
+dialog{border:0;border-radius:16px;padding:18px;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-top:6px}.seg button{flex:1;background:none;padding:0 6px;font-size:15px}.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0003}
+.lab{font-size:14px;font-weight:700;margin:14px 0 0}
+#pals,#fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+#pals button,#fonts button{background:var(--card);border:2px solid var(--line);text-align:left;padding:8px 10px;font-size:15px;line-height:1.3}
+#pals button[aria-pressed=true],#fonts button[aria-pressed=true]{border-color:var(--pri)}
+.sw{display:flex;height:26px;border-radius:7px;overflow:hidden;margin-bottom:6px}.sw i{flex:1}
+#fonts small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+[data-dense=gon] main{padding-top:10px}[data-dense=gon] button,[data-dense=gon] input,[data-dense=gon] select{min-height:36px}[data-dense=gon] #list li{padding:8px 10px;margin-bottom:6px;border-radius:10px}[data-dense=gon] #list .a{margin-top:6px}[data-dense=gon] .hint{margin:4px 2px 8px}[data-dense=gon] #list li.empty{padding:20px 8px}
+dialog h2{margin:0 0 4px;font-size:20px}
+dialog label{display:block;font-size:14px;font-weight:700;margin-top:10px}dialog label input,dialog label select{font-weight:400;font-size:16px;margin-top:3px}
+.two .wide{grid-column:1/-1}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:20px;min-height:20px;margin:0!important;flex:none}
+.end{display:flex;gap:8px;margin-top:16px}.end button{flex:1}
+#maps label{display:grid;grid-template-columns:8em minmax(0,1fr);align-items:center;gap:8px;margin-top:6px}#maps select{margin:0}
+#sOpen{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:700}#sOpen[hidden]{display:none}
+.rem{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;margin:12px 0}.rem div{display:flex;gap:6px;align-items:center}.rem>*+*{margin-top:6px}.rem input[type=checkbox]{width:22px;min-height:22px;flex:none}.rem input[type=time]{flex:1}.rem .ico{width:76px;flex:none;font-size:18px}.rem .txt{flex:none}
+#help details{border-top:1px solid var(--line)}#help summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#help summary::before{content:"+";width:1.2em;font-size:20px}#help details[open] summary::before{content:"–"}#help li{margin:4px 0}#help ol,#help ul{margin:0 0 12px;padding-left:1.4em}
+.msg{font-size:14px;margin:10px 0 0;color:var(--err)}.msg.good{color:var(--ok)}
+#toast{position:fixed;right:16px;bottom:16px;max-width:min(360px,calc(100% - 32px));background:var(--head);color:var(--hi);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #0006;border:1px solid var(--acc)}
+#toast span{flex:1}#toast button{background:var(--hi);color:var(--head);padding:0 12px}
+</style>
+<dialog id="fin" aria-labelledby="finT"><form id="finF">
+<h2>Kết thúc nhiệm vụ</h2><div id="finT"></div>
+<div class="two">
+<label>Ngày làm<input id="fDate" type="date" required></label>
+<label>Số giờ<input id="fHours" type="number" min="0" max="100" step="0.01" required></label>
+</div><div class="two" id="fMore"></div>
+<label class="chk" id="carryBox"><input type="checkbox" id="fCarry"><span id="carryT">Làm tiếp vào ngày kế tiếp</span></label>
+<div class="end"><button type="button" id="finX">Quay lại</button><button class="pri">Ghi vào Sheet</button></div>
+</form></dialog>
+<dialog id="set"><form id="setF" novalidate>
+<h2>Cài đặt</h2>
+<div class="seg"><button type="button" id="gLook" aria-pressed="true">Giao diện</button><button type="button" id="gConn" aria-pressed="false">Mẫu Sheet</button><button type="button" id="gRem" aria-pressed="false">Nhắc nhở</button></div>
+<div id="pLook">
+<p class="lab">Ngôn ngữ</p><div class="seg" id="langs"></div>
+<p class="lab">Màu sắc</p><div id="pals"></div>
+<p class="lab">Sáng / tối</p><div class="seg" id="modes"></div>
+<p class="lab">Độ thoáng</p><div class="seg" id="denses"></div>
+<p class="lab">Font chữ</p><div id="fonts"></div>
+<p class="lab">Dữ liệu trên máy này</p><p class="hint">Dữ liệu chỉ nằm trong trình duyệt này. Xoá dữ liệu duyệt web sẽ mất, nên sao lưu mỗi tháng.</p><div class="end" style="margin-top:6px"><button type="button" id="kOut">Sao lưu</button><button type="button" id="kIn">Khôi phục</button></div><input type="file" id="kF" accept=".json,application/json" hidden>
+</div><div id="pConn" hidden>
+<style>#steps{margin:10px 0 0;padding-left:1.3em;font-size:15px}#steps li{margin:8px 0}#steps button{display:block;margin-top:6px}</style>
+<p class="lab">Nối với Google Sheet của bạn (làm một lần)</p>
+<ol id="steps"><li>Mở Google Sheet trên máy tính, chọn Tiện ích mở rộng, rồi Apps Script.</li><li>Xoá hết mã có sẵn, dán đoạn mã này vào rồi bấm lưu.<button type="button" id="sCopy">Sao chép đoạn mã</button></li><li>Bấm Triển khai, Tuỳ chọn triển khai mới, chọn loại Ứng dụng web. Thực thi bằng tên: Tôi. Ai có quyền truy cập: Bất kỳ ai. Bấm Triển khai và cho phép.</li><li>Sao chép URL ứng dụng web, dán vào ô bên dưới rồi bấm Đọc cột từ Sheet.</li></ol>
+<label>URL ứng dụng web<input id="sHook" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
+<p class="hint">Giữ link này cho riêng bạn. Chưa nối Sheet thì app vẫn dùng được, công việc lưu trên máy và tải ra Excel ở tab Tổng quan.</p>
+<input id="sUrl" type="hidden">
+<a id="sOpen" target="_blank" rel="noopener" hidden>Mở Sheet</a>
+<div class="two"><label>Tên tab<input id="sTab" autocomplete="off" list="tabs" placeholder="Trang tính1"><datalist id="tabs"></datalist></label><label>Dòng tiêu đề<input id="sHr" type="number" min="1" max="50"></label></div>
+<button type="button" id="sTest" style="margin-top:14px">Đọc cột từ Sheet</button> <button type="button" class="txt" id="sInit">Tạo cột mẫu cho tab trống</button><p class="msg" id="sMsg" role="status"></p>
+<p class="lab">Mỗi thông tin ghi vào cột nào</p><div id="maps"></div>
+<div id="xBox" hidden><p class="lab">Cột khác trong Sheet</p><p class="hint" style="margin-bottom:0">Chọn cột muốn điền thêm khi bấm Kết thúc.</p><div id="xs"></div></div>
+<p class="hint">Form Kết thúc và file Excel tải về sẽ theo các cột này. Khi Sheet thêm cột hoặc đổi danh sách chọn, bấm Đọc cột từ Sheet rồi Lưu.</p>
+<button type="button" class="txt" id="sDef">Về mẫu mặc định</button>
+</div><div id="pRem" hidden>
+<div id="rems"></div><button type="button" id="rAdd">Thêm lời nhắc</button>
+<p class="hint">Trong lời nhắc, viết {ngày} để hiện ngày và {số việc} để hiện số nhiệm vụ. Để trống thì dùng câu có sẵn.</p>
+<label class="chk"><input type="checkbox" id="sWk"><span>Bỏ qua thứ 7 và chủ nhật</span></label>
+<button type="button" id="bInstall" hidden>Cài thành app</button>
+<button type="button" id="sNoti">Bật thông báo góc màn hình</button><p class="msg" id="nMsg" role="status"></p>
+</div><div class="end"><button type="button" id="setX">Đóng</button><button class="navy" id="setS" hidden>Lưu</button></div>
+</form></dialog>
+<dialog id="help"><h2>Hướng dẫn dùng</h2><details open><summary>Bắt đầu nhanh</summary><ol><li>Thêm nhiệm vụ ở tab Hôm nay hoặc Kế hoạch. Dán nhiều dòng thì mỗi dòng thành một việc.</li><li>Bấm Start khi bắt đầu làm. Mỗi lúc chỉ một việc được tính giờ.</li><li>Nghỉ trưa hoặc chuyển việc thì bấm Tạm dừng.</li><li>Xong việc, bấm Kết thúc, kiểm tra số giờ rồi bấm Ghi vào Sheet.</li></ol></details><details><summary>Lên plan cả tuần</summary><ul><li>Mở tab Kế hoạch, chọn ngày trên dãy 7 ngày rồi thêm nhiệm vụ. Bấm mũi tên để lên plan cho tuần sau.</li><li>Có sẵn plan thì dán cả tuần một lần, thêm T2:, T3:, CN: ở đầu dòng để app tự chia ngày.</li><li>Bấm Đổi ngày để chuyển một việc sang ngày khác. Đến ngày đó, việc tự hiện ở tab Hôm nay.</li></ul></details><details><summary>Việc chưa xong trong ngày</summary><ul><li>Bấm Kết thúc và chọn Status là In progress, app ghi số giờ hôm nay và tạo lại việc đó cho ngày kế tiếp.</li><li>Việc chưa làm sẽ tự hiện lại ở tab Hôm nay của hôm sau.</li></ul></details><details><summary>Đổi mẫu Sheet hoặc nơi nhận báo cáo</summary><ol><li>Mở Cài đặt, chọn Mẫu Sheet và làm theo 4 bước nối Google Sheet.</li><li>Nhập tên tab và dòng chứa tiêu đề cột.</li><li>Bấm Đọc cột từ Sheet, kiểm tra từng cột rồi bấm Lưu. Form Kết thúc sẽ hiện đúng các cột và danh sách chọn của Sheet đó.</li></ol></details><details><summary>Lời nhắc</summary><ol><li>Mở Cài đặt, chọn Nhắc nhở để đổi giờ, icon, nội dung hoặc thêm lời nhắc mới.</li><li>Muốn thấy thông báo ở góc màn hình, bấm Cài app ở góc trên, rồi vào Cài đặt, Nhắc nhở và bấm Bật thông báo góc màn hình.</li><li>Để app chạy, thu nhỏ cũng được. App đã tắt hẳn thì không nhắc.</li></ol></details><details><summary>Tổng quan tuần và tháng</summary><ul><li>Tab Tổng quan cho biết tổng giờ, số việc, giờ từng ngày và danh sách việc đã làm.</li><li>Bấm Sao chép báo cáo để dán vào chat hoặc email, hoặc Tải Excel để lấy file.</li></ul></details><details><summary>Khi ghi Sheet bị lỗi</summary><ul><li>Việc vẫn được giữ trong mục Đã kết thúc. Sửa theo dòng báo lỗi rồi bấm Ghi lại, app không ghi trùng dòng.</li></ul></details><div class="end"><button id="helpX">Đóng</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+<script src="platform.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const OPT={type:['New Task','Old Task','Rework Task','New Ticket','Old Ticket','Rework Ticket'],sub:['Feature','Project','Fix Bug','Other'],status:['Not start','In progress','Done',"Done - Wait for leader's approval",'Done - Wait for another team','Pending','Cancel'],cat:['In monthly goals','Outside monthly goals']};
+const STAT=[];{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const k=n.nodeValue;if(k.trim()&&!n.parentElement.closest('script,style,#total,#now,[role=tab],#toast'))STAT.push([n,k])}}
+const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),day=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const vn=s=>s.split('-').reverse().join('/'),short=s=>(cfg.lang=='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['CN','T2','T3','T4','T5','T6','T7'])[day(s).getDay()]+' '+vn(s).slice(0,5);
+const today=()=>iso(new Date());
+const nextDay=()=>{const d=new Date();do d.setDate(d.getDate()+1);while(cfg.wk&&d.getDay()%6==0);return iso(d)};
+const hm=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/3600)+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60)};
+const DEF={url:'',tab:'Trang tính1',am:'09:30',pm:'17:15',wk:false,pal:'sen',font:'hd',mode:'auto',dense:'thoang',lang:'vi',rems:null,map:null,heads:null,hr:1,opts:null,xtra:[]};
+const F=[['no','STT','No'],['date','Ngày làm','Timeline'],['title','Tên việc','Action'],['type','Type','Type'],['sub','Sub - Type','Sub - Type'],['status','Status','Status'],['cat','Category','Category'],['pct','% Finish','% Finish'],['hours','Số giờ','Spent hours'],['link','Link tài liệu','Documents / Link ticket'],['note','Ghi chú','Notes']];
+const MAP={no:'A',date:'B',title:'C',type:'D',sub:'E',status:'F',cat:'G',pct:'H',hours:'I',link:'J',note:'L'},HEADS=Object.fromEntries(F.map(f=>[f[0],f[2]])),ci=l=>l?l.charCodeAt(0)-65:-1,cl=i=>String.fromCharCode(65+i);
+let cfg={...DEF},tasks=[],view='today',db=null,uid=null,mcp=null,desk=null,finId=null,sel='',ready=false,mode='';
+const norm=c=>{c={...DEF,...c};if(!FONT[c.font])c.font='hd';if(!PAL[c.pal])c.pal='sen';c.rems=Array.isArray(c.rems)?c.rems:[{id:'am',at:c.am||'09:30',icon:'☀️',msg:'',tab:'today',on:true},{id:'pm',at:c.pm||'17:15',icon:'📝',msg:'',tab:'next',on:true}];c.map=c.map||{...MAP};c.heads=c.heads||{...HEADS};return c};
+const spent=t=>(t.ms||0)+(t.startedAt?Date.now()-t.startedAt:0),byId=i=>tasks.find(t=>t.id==i);
+const LS={get(k){try{return localStorage.getItem(k)}catch{return LS.m[k]??null}},set(k,v){LS.m[k]=v;try{localStorage.setItem(k,v)}catch{}},m:{}};
+
+/* ngôn ngữ: khoá là câu tiếng Việt */
+const EN={"Dịu nhẹ": "Gentle",
+"Cài app": "Get app",
+"Nối với Google Sheet của bạn (làm một lần)": "Connect your Google Sheet (once)",
+"Mở Google Sheet trên máy tính, chọn Tiện ích mở rộng, rồi Apps Script.": "Open your Google Sheet on a computer, choose Extensions, then Apps Script.",
+"Xoá hết mã có sẵn, dán đoạn mã này vào rồi bấm lưu.": "Delete the existing code, paste this code and save.",
+"Sao chép đoạn mã": "Copy the code",
+"Bấm Triển khai, Tuỳ chọn triển khai mới, chọn loại Ứng dụng web. Thực thi bằng tên: Tôi. Ai có quyền truy cập: Bất kỳ ai. Bấm Triển khai và cho phép.": "Press Deploy, New deployment, and pick the type Web app. Execute as: Me. Who has access: Anyone. Press Deploy and allow access.",
+"Sao chép URL ứng dụng web, dán vào ô bên dưới rồi bấm Đọc cột từ Sheet.": "Copy the web app URL, paste it below, then press Read columns from Sheet.",
+"URL ứng dụng web": "Web app URL",
+"Giữ link này cho riêng bạn. Chưa nối Sheet thì app vẫn dùng được, công việc lưu trên máy và tải ra Excel ở tab Tổng quan.": "Keep this link to yourself. Without a Sheet the app still works: tasks stay on this device and you can download Excel from the Overview tab.",
+"Tạo cột mẫu cho tab trống": "Create the columns in an empty tab",
+"Dữ liệu trên máy này": "Data on this device",
+"Dữ liệu chỉ nằm trong trình duyệt này. Xoá dữ liệu duyệt web sẽ mất, nên sao lưu mỗi tháng.": "Your data is only in this browser. Clearing browsing data deletes it, so back up every month.",
+"Sao lưu": "Back up",
+"Khôi phục": "Restore",
+"Đã sao chép đoạn mã": "Code copied",
+"Chưa sao chép được. Mở app bằng Chrome hoặc Edge rồi thử lại.": "Couldn't copy. Open the app in Chrome or Edge and try again.",
+"Tab này đã có dữ liệu nên app không tạo cột mẫu.": "This tab already has data, so the columns were not created.",
+"Đã lưu trong app": "Saved in the app",
+"Đã hiểu": "Got it",
+"Trên máy tính: mở trang bằng Chrome hoặc Edge, bấm biểu tượng cài đặt ở cuối thanh địa chỉ, hoặc menu ba chấm rồi chọn Cài đặt trang này dưới dạng ứng dụng. Trên iPhone: bấm Chia sẻ, chọn Thêm vào Màn hình chính.": "On a computer: open this page in Chrome or Edge and press the install icon at the end of the address bar, or use the three-dot menu and choose to install the page as an app. On iPhone: press Share, then Add to Home Screen.",
+"Đã tải file sao lưu": "Backup file saved",
+"Khôi phục từ {0}? Dữ liệu đang có trên máy này sẽ được thay bằng dữ liệu trong file.": "Restore from {0}? The data on this device will be replaced by the data in the file.",
+"Khôi phục và thay dữ liệu": "Restore and replace",
+"Đã khôi phục dữ liệu": "Data restored",
+"File sao lưu không đúng.": "That is not a valid backup file.",
+"Link kết nối chưa đúng. Link phải bắt đầu bằng https://script.google.com và kết thúc bằng /exec.": "That link is not right. It must start with https://script.google.com and end with /exec.",
+"Chưa gọi được Apps Script. Kiểm tra bước Triển khai: quyền truy cập phải là Bất kỳ ai.": "Couldn't reach Apps Script. Check the deployment: access must be Anyone.",
+"Máy đang mất mạng. Kiểm tra mạng rồi thử lại.": "You are offline. Check your connection and try again.",
+"Mã trong Apps Script không khớp. Sao chép lại đoạn mã, dán đè, lưu và triển khai phiên bản mới.": "The key in Apps Script doesn't match. Copy the code again, paste over the old one, save and deploy a new version.",
+"Không tìm thấy tab này trong Sheet. Kiểm tra tên tab.": "That tab is not in the Sheet. Check the tab name.",
+"Google Sheet không nhận dữ liệu. Kiểm tra dòng tiêu đề và các ô bị khoá.": "The Google Sheet didn't accept the data. Check the header row and any protected cells.",
+"Kế hoạch": "Plan",
+"Cả tuần": "Whole week",
+"Lên plan cả tuần": "Plan the whole week",
+"Tuần trước": "Previous week",
+"Tuần sau": "Next week",
+"Đổi ngày": "Change day",
+"Chưa có nhiệm vụ": "No tasks yet",
+"{0} việc": "{0}",
+"Đã chuyển sang {0}": "Moved to {0}",
+"Dán plan cả tuần một lần: thêm T2:, T3:, CN: ở đầu dòng để app tự chia ngày.": "Paste a whole week at once: start a line with Mon:, Tue:, Sun: and the app sorts the days.",
+"Mở tab Kế hoạch, chọn ngày trên dãy 7 ngày rồi thêm nhiệm vụ. Bấm mũi tên để lên plan cho tuần sau.": "Open the Plan tab, pick a day in the 7-day row, then add tasks. Use the arrow to plan next week.",
+"Có sẵn plan thì dán cả tuần một lần, thêm T2:, T3:, CN: ở đầu dòng để app tự chia ngày.": "If you already have a plan, paste the whole week at once with Mon:, Tue:, Sun: at the start of a line.",
+"Bấm Đổi ngày để chuyển một việc sang ngày khác. Đến ngày đó, việc tự hiện ở tab Hôm nay.": "Press Change day to move a task. It appears in the Today tab when that day comes.",
+"Cột khác trong Sheet": "Other columns in the Sheet", "Chọn cột muốn điền thêm khi bấm Kết thúc.": "Choose the columns you want to fill in when you press Finish.", "Form Kết thúc và file Excel tải về sẽ theo các cột này. Khi Sheet thêm cột hoặc đổi danh sách chọn, bấm Đọc cột từ Sheet rồi Lưu.": "The Finish form and the Excel download follow these columns. When the Sheet gets a new column or list value, press Read columns from Sheet, then Save.",
+"Hướng dẫn": "Guide",
+"Hướng dẫn dùng": "How to use",
+"Kế tiếp": "Next",
+"Tổng quan": "Overview",
+"Tuần, tháng": "Week, month",
+"Tuần": "Week",
+"Tháng": "Month",
+"Kỳ trước": "Previous period",
+"Kỳ sau": "Next period",
+"Số giờ theo ngày": "Hours by day",
+"Công việc đã làm": "Work done",
+"Sao chép báo cáo": "Copy report",
+"Tải Excel": "Download Excel",
+"Tổng quan tính các việc đã bấm Kết thúc trong app, không gồm dòng nhập tay trong Sheet.": "The overview counts tasks finished in this app, not rows typed into the Sheet by hand.",
+"Mẫu Sheet": "Sheet layout",
+"Nhắc nhở": "Reminders",
+"Link Google Sheet nhận báo cáo": "Google Sheet that receives the report",
+"Mở Sheet": "Open Sheet",
+"Dòng tiêu đề": "Header row",
+"Đọc cột từ Sheet": "Read columns from Sheet",
+"Mỗi thông tin ghi vào cột nào": "Which column each item goes to",
+"Dùng mẫu khác thì dán link mới, bấm Đọc cột từ Sheet, kiểm tra lại từng cột rồi Lưu. File Excel tải về cũng theo thứ tự cột này.": "To use another layout, paste the new link, press Read columns from Sheet, check each column, then Save. The Excel download uses the same column order.",
+"Về mẫu mặc định": "Reset to default layout",
+"Thêm lời nhắc": "Add reminder",
+"Trong lời nhắc, viết {ngày} để hiện ngày và {số việc} để hiện số nhiệm vụ. Để trống thì dùng câu có sẵn.": "In a message, write {day} for the date and {count} for the number of tasks. Leave it empty to use the standard text.",
+"Bật thông báo góc màn hình": "Turn on corner notifications",
+"STT": "Row number",
+"Tên việc": "Task",
+"Link tài liệu": "Document link",
+"Không ghi": "Don't write",
+"Không": "None",
+"Bật lời nhắc": "Reminder on",
+"Giờ nhắc": "Reminder time",
+"Nội dung nhắc": "Reminder message",
+"Khi nhắc thì mở": "Opens",
+"Mở tab Hôm nay": "Open the Today tab",
+"Mở tab Kế hoạch": "Open the Plan tab",
+"Mở tab Tổng quan": "Open the Overview tab",
+"Xem thử": "Preview",
+"Chưa có lời nhắc nào.": "No reminders yet.",
+"Đến giờ lên plan cho {ngày}. Đã có {số việc} nhiệm vụ.": "Time to plan for {day}. Tasks so far: {count}.",
+"Xem lại công việc tuần này và chuẩn bị báo cáo.": "Review this week's work and prepare your report.",
+"Hôm nay có {số việc} nhiệm vụ. Chọn việc đầu tiên và bấm Start.": "Tasks today: {count}. Pick the first one and press Start.",
+"Cần chọn cột cho Ngày làm, Tên việc và Số giờ.": "Choose a column for Work date, Task and Hours.",
+"Có hai thông tin đang chọn cùng một cột.": "Two items use the same column.",
+"Chọn giờ cho từng lời nhắc.": "Set a time for each reminder.",
+"Dòng tiêu đề đang trống. Kiểm tra tên tab và số dòng.": "The header row is empty. Check the tab name and row number.",
+"Đã đọc cột và danh sách chọn. Kiểm tra bên dưới rồi bấm Lưu.": "Columns and dropdown lists read. Check below, then press Save.",
+"Tiêu đề cột trong Sheet không khớp với mẫu đã cài. Mở Cài đặt, Mẫu Sheet và bấm Đọc cột từ Sheet.": "The Sheet's column headers don't match your layout. Open Settings, Sheet layout and press Read columns from Sheet.",
+"Nhắc nhở đã bật: {0}.": "Reminders are on: {0}.",
+"Bật thông báo để được nhắc ở góc màn hình.": "Turn on notifications to be reminded in the corner of your screen.",
+"Tuần {0} - {1}": "Week {0} - {1}",
+"Tháng {0}": "Month {0}",
+"Tổng giờ": "Total hours",
+"Việc đã ghi": "Tasks logged",
+"Việc Done": "Tasks done",
+"Giờ mỗi ngày làm": "Hours per working day",
+"Nhiều hơn kỳ trước {0} giờ (kỳ trước {1} giờ).": "{0} h more than the previous period ({1} h).",
+"Ít hơn kỳ trước {0} giờ (kỳ trước {1} giờ).": "{0} h less than the previous period ({1} h).",
+"Bấm Kết thúc một nhiệm vụ để thấy ở đây.": "Finish a task to see it here.",
+"Báo cáo công việc: {0}": "Work report: {0}",
+"Tổng {0} giờ, {1} việc": "Total {0} h, {1} tasks",
+"Đã sao chép báo cáo": "Report copied",
+"Trình duyệt không cho sao chép. Thử lại.": "The browser didn't allow copying. Try again.",
+"Công việc": "Tasks",
+"Số việc": "Tasks",
+"Đã tải file Excel": "Excel file saved",
+"Chưa tải được file Excel. Thử lại.": "Couldn't create the Excel file. Try again.",
+"Bắt đầu nhanh": "Quick start",
+"Thêm nhiệm vụ ở tab Hôm nay hoặc Kế hoạch. Dán nhiều dòng thì mỗi dòng thành một việc.": "Add tasks in the Today or Plan tab. Pasting several lines creates one task per line.",
+"Bấm Start khi bắt đầu làm. Mỗi lúc chỉ một việc được tính giờ.": "Press Start when you begin. Only one task is timed at a time.",
+"Nghỉ trưa hoặc chuyển việc thì bấm Tạm dừng.": "Press Pause for lunch or when you switch tasks.",
+"Xong việc, bấm Kết thúc, kiểm tra số giờ rồi bấm Ghi vào Sheet.": "When you are done, press Finish, check the hours, then press Save to Sheet.",
+"Việc chưa xong trong ngày": "Work not finished today",
+"Bấm Kết thúc và chọn Status là In progress, app ghi số giờ hôm nay và tạo lại việc đó cho ngày kế tiếp.": "Press Finish and set Status to In progress: the app saves today's hours and creates the task again for the next day.",
+"Việc chưa làm sẽ tự hiện lại ở tab Hôm nay của hôm sau.": "Tasks you did not start appear again in Today the following day.",
+"Đổi mẫu Sheet hoặc nơi nhận báo cáo": "Change the Sheet layout or destination",
+"Mở Cài đặt, chọn Mẫu Sheet và làm theo 4 bước nối Google Sheet.": "Open Settings, choose Sheet layout and follow the 4 steps to connect a Google Sheet.",
+"Nhập tên tab và dòng chứa tiêu đề cột.": "Enter the tab name and the row that holds the column headers.",
+"Bấm Đọc cột từ Sheet, kiểm tra từng cột rồi bấm Lưu. Form Kết thúc sẽ hiện đúng các cột và danh sách chọn của Sheet đó.": "Press Read columns from Sheet, choose a column for each item, then press Save.",
+"Lời nhắc": "Reminders",
+"Mở Cài đặt, chọn Nhắc nhở để đổi giờ, icon, nội dung hoặc thêm lời nhắc mới.": "Open Settings, choose Reminders to change the time, icon or message, or to add a reminder.",
+"Muốn thấy thông báo ở góc màn hình, bấm Cài app ở góc trên, rồi vào Cài đặt, Nhắc nhở và bấm Bật thông báo góc màn hình.": "For notifications in the corner of your screen, press Get app at the top, then open Settings, Reminders and press Turn on corner notifications.",
+"Để app chạy, thu nhỏ cũng được. App đã tắt hẳn thì không nhắc.": "Keep the app running; minimized is fine. It cannot remind you once it is closed.",
+"Tổng quan tuần và tháng": "Weekly and monthly overview",
+"Tab Tổng quan cho biết tổng giờ, số việc, giờ từng ngày và danh sách việc đã làm.": "The Overview tab shows total hours, tasks, hours per day and the list of work done.",
+"Bấm Sao chép báo cáo để dán vào chat hoặc email, hoặc Tải Excel để lấy file.": "Press Copy report to paste it into chat or email, or Download Excel to get a file.",
+"Khi ghi Sheet bị lỗi": "If saving to the Sheet fails",
+"Việc vẫn được giữ trong mục Đã kết thúc. Sửa theo dòng báo lỗi rồi bấm Ghi lại, app không ghi trùng dòng.": "The task stays under Finished. Fix what the message says, then press Save again; the app will not add the row twice.",
+"Sổ tay công việc": "Work notebook",
+"Cài đặt": "Settings",
+"Cài thành app": "Install as app",
+"Mở app": "Open app",
+"Tổng giờ hôm nay": "Total time today",
+"Hôm nay": "Today",
+"Ngày kế tiếp": "Next day",
+"Thêm": "Add",
+"Dán nhiều dòng cùng lúc, mỗi dòng thành một nhiệm vụ.": "Paste several lines at once: each line becomes a task.",
+"Đã kết thúc": "Finished",
+"Kết thúc nhiệm vụ": "Finish task",
+"Ngày làm": "Work date",
+"Số giờ": "Hours",
+"Link ticket / tài liệu": "Ticket / document link",
+"Ghi chú": "Notes",
+"Làm tiếp vào ngày kế tiếp": "Continue on the next day",
+"Quay lại": "Back",
+"Ghi vào Sheet": "Save to Sheet",
+"Chưa chọn": "Not selected",
+"Giao diện": "Appearance",
+"Sheet và nhắc nhở": "Sheet and reminders",
+"Ngôn ngữ": "Language",
+"Màu sắc": "Colours",
+"Sáng / tối": "Light / dark",
+"Độ thoáng": "Spacing",
+"Font chữ": "Font",
+"Link Google Sheet": "Google Sheet link",
+"Tên tab": "Tab name",
+"Dòng đầu của tab cần có 12 cột: No, Timeline, Action, Type, Sub - Type, Status, Category, % Finish, Spent hours, Documents (2 cột), Notes.": "The first row of the tab needs 12 columns: No, Timeline, Action, Type, Sub - Type, Status, Category, % Finish, Spent hours, Documents (2 columns), Notes.",
+"Kiểm tra kết nối": "Check connection",
+"Nhắc buổi sáng": "Morning reminder",
+"Nhắc lên plan": "Planning reminder",
+"Bỏ qua thứ 7 và chủ nhật": "Skip Saturday and Sunday",
+"Bật nhắc nhở và thử ngay": "Turn on reminders and test",
+"Đóng": "Close",
+"Lưu": "Save",
+"Chưa lưu được thay đổi. Kiểm tra mạng rồi thử lại.": "Couldn't save the change. Check your connection and try again.",
+"Chưa xoá được. Thử lại sau.": "Couldn't delete it. Try again later.",
+"Hôm nay, {0}": "Today, {0}",
+"Kế tiếp, {0}": "Next, {0}",
+"Nhiệm vụ mới cho hôm nay": "New task for today",
+"Nhiệm vụ cho {0}": "Task for {0}",
+"Còn lại từ {0}": "Left over from {0}",
+"Cho {0}": "For {0}",
+"Tạm dừng": "Pause",
+"Tiếp tục": "Resume",
+"Start": "Start",
+"Kết thúc": "Finish",
+"Sửa tên": "Rename",
+"Dời sang {0}": "Move to {0}",
+"Đưa về hôm nay": "Move to today",
+"Xoá": "Delete",
+"Hôm nay chưa có nhiệm vụ": "No tasks for today",
+"Chưa có plan cho {0}": "No plan for {0} yet",
+"Nhập nhiệm vụ ở ô phía trên rồi bấm Thêm.": "Type a task in the box above, then press Add.",
+"Đang tải nhiệm vụ": "Loading tasks",
+"Đã ghi vào Sheet, dòng {0}": "Saved to Sheet, row {0}",
+"Đang ghi vào Sheet": "Saving to Sheet",
+"Chưa ghi vào Sheet": "Not saved to Sheet yet",
+"{0} giờ": "{0} h",
+"Ghi lại": "Save again",
+"Đang làm: {0}": "Working on: {0}",
+"Đã tạm dừng: {0}": "Paused: {0}",
+"Giờ cộng dồn từ {0}. Kiểm tra số giờ khi kết thúc.": "Time has been adding up since {0}. Check the hours when you finish.",
+"Đã xoá: {0}": "Deleted: {0}",
+"Hoàn tác": "Undo",
+"Tên nhiệm vụ": "Task name",
+"Đã thêm {0} nhiệm vụ": "Added {0} tasks",
+"Làm tiếp vào {0}": "Continue on {0}",
+"Chưa được cho phép dùng Google Sheets. Bấm Ghi lại và chọn cho phép.": "Google Sheets is not allowed yet. Press Save again and allow it.",
+"Tổ chức đang chặn quyền ghi Google Sheets.": "Your organization blocks writing to Google Sheets.",
+"Google Sheets từ chối. Kiểm tra link, tên tab và quyền sửa file.": "Google Sheets refused. Check the link, the tab name and your edit access.",
+"Chưa ghi được. Kiểm tra mạng rồi bấm Ghi lại.": "Couldn't save. Check your connection, then press Save again.",
+"Chưa nối Google Sheet. Làm theo 4 bước trong Cài đặt, Mẫu Sheet.": "Not connected to a Google Sheet yet. Follow the 4 steps in Settings, Sheet layout.",
+"Chưa nối Google Sheet. Bấm Đọc cột từ Sheet rồi Lưu.": "Not connected to a Google Sheet yet. Press Read columns from Sheet, then Save.",
+"Dòng đầu của tab không đúng mẫu cột.": "The tab's first row doesn't match the column layout.",
+"Sheet chưa nhận dữ liệu. Bấm Ghi lại.": "The Sheet didn't receive the data. Press Save again.",
+"Lần ghi trước bị gián đoạn. Bấm Ghi lại.": "The last save was interrupted. Press Save again.",
+"Đã lưu cài đặt": "Settings saved",
+"Chưa lưu được cài đặt. Thử lại.": "Couldn't save the settings. Try again.",
+"Đang kiểm tra": "Checking",
+"Đọc được Sheet, đúng mẫu cột. Bấm Lưu để dùng.": "The Sheet opens and the columns match. Press Save to use it.",
+"Đến giờ lên plan cho {0}.": "Time to plan for {0}.",
+"Đến giờ lên plan cho {0}. Đã có {1} nhiệm vụ.": "Time to plan for {0}. Tasks so far: {1}.",
+"Tôi đã lên plan xong": "My plan is ready",
+"Hôm nay có {0} nhiệm vụ. Chọn việc đầu tiên và bấm Start.": "Tasks today: {0}. Pick the first one and press Start.",
+"Hôm nay chưa có nhiệm vụ. Thêm việc cần làm nhé.": "No tasks for today. Add what you need to do.",
+"Đã xem": "Got it",
+"Trình duyệt này không hỗ trợ thông báo. Dùng Chrome hoặc Edge trên máy tính.": "This browser has no notifications. Use Chrome or Edge on a computer.",
+"Thông báo đang bị tắt cho app này.": "Notifications are off for this app.",
+"Nhắc nhở đã bật: {0} và {1}.": "Reminders are on: {0} and {1}.",
+"Đã bật. Bạn sẽ thấy thông báo thử ở góc màn hình.": "On. You should see a test notification in the corner of your screen.",
+"Chưa gửi được thông báo. Kiểm tra cài đặt thông báo của máy.": "Couldn't send a notification. Check your computer's notification settings.",
+"Chưa bật được nhắc nhở. Thử lại khi cửa sổ app đang mở.": "Couldn't turn on reminders. Try again while the app window is open.",
+"Bật nhắc nhở để nhận thông báo lúc {0} và {1}.": "Turn on reminders to get notifications at {0} and {1}.",
+"Mở cài đặt": "Open settings",
+"Chưa mở được hộp cài đặt. Thử lại.": "Couldn't open the installer. Try again.",
+"Dữ liệu chỉ lưu trên trình duyệt này.": "Data stays in this browser only.",
+"Tải lâu hơn bình thường. Tải lại trang.": "Loading is slow. Reload the page.",
+"Chưa kết nối được nơi lưu trữ. Tắt chế độ ẩn danh rồi mở lại.": "Storage is not available. Turn off private browsing and reopen.",
+"Không tải được nhiệm vụ. Kiểm tra mạng rồi mở lại app.": "Couldn't load your tasks. Check your connection and reopen the app.",
+"Đầm sen": "Lotus pond",
+"Rừng thu": "Autumn forest",
+"Hồ đêm": "Midnight lake",
+"Hồng nâu": "Rosy brown",
+"Rêu xanh": "Moss",
+"Theo máy": "System",
+"Sáng": "Light",
+"Tối": "Dark",
+"Thoáng": "Roomy",
+"Gọn": "Compact",
+"Thanh lịch": "Elegant",
+"Hiện đại": "Modern",
+"Tròn trịa": "Rounded",
+"Cổ điển": "Classic"};
+const _=(k,...a)=>(cfg.lang=='en'?EN[k]??k:k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
+/* màu: head, chữ trên head, nền, thẻ, chữ, chữ phụ, viền, nền phụ, nút chính, chữ nút, nhấn, chữ nhấn; [sáng] rồi [tối] */
+const PAL={
+sen:['Đầm sen','#0A3323 #839958 #F7F4D5 #D3968C','#0a3323 #f7f4d5 #f7f4d5 #fffdf0 #0a3323 #55654f #d9c9a8 #e5eed5 #0a3323 #f7f4d5 #d3968c #33130f','#0a3323 #f7f4d5 #061a12 #0f2a1e #f7f4d5 #a9c0a8 #285a43 #1b4d37 #a9c78a #0a3323 #d3968c #33130f','lotus'],
+thu:['Rừng thu','#3E0911 #85383E #D7CAB7 #71774B','#3e0911 #efe4d5 #efe7db #fbf7f0 #3e0911 #6b5850 #d7cab7 #e3d8c8 #383c23 #f3ecdf #85383e #fff6ee','#3e0911 #efe4d5 #1b0a0d #2b1216 #efe4d5 #c3b0a2 #5a2a30 #4a1e25 #a9b07b #1f210f #d97f86 #2a070b','leaf'],
+ho:['Hồ đêm','#105666 #3FA7B7 #D6F3F6 #D3968C','#105666 #e8fafb #edf8f9 #ffffff #0b3641 #47686f #a8dee3 #d6f3f6 #105666 #ffffff #e0a89f #3a1611','#105666 #e8fafb #06242c #0c3440 #d6f3f6 #9cc4cb #1c5563 #164a58 #6ec2cd #06242c #e0a89f #3a1611','lotus'],
+hong:['Hồng nâu','#6E4A46 #A96A66 #D3968C #A9C78A','#6e4a46 #fdf0ea #fbf1ec #ffffff #4e3a36 #7b5f59 #e3c3bb #f3ddd6 #8f5b56 #ffffff #a9c78a #1b2a0d','#4e3a36 #fdf0ea #231816 #33241f #f8e6df #cdb0a8 #5f4540 #4e3a36 #d3968c #33130f #a9c78a #1b2a0d','lotus'],
+reu:['Rêu xanh','#4D6431 #839958 #C8D9A6 #C2B08A','#4d6431 #f4f8e4 #f3f6e6 #fdfef6 #2c3a1b #5b6849 #c8d9a6 #e5eed5 #4d6431 #ffffff #d9c08a #33260a','#3b4d25 #f4f8e4 #12180a #1e2712 #e9f0d8 #b1bf98 #435530 #34441f #a9c78a #18210c #d9c08a #33260a','leaf']};
+const FONT={hd:['Hiện đại',"'Be Vietnam Pro',system-ui,sans-serif","'Be Vietnam Pro',system-ui,sans-serif",'Be Vietnam Pro'],it:['Thanh lịch',"Inter,system-ui,sans-serif","Inter,system-ui,sans-serif",'Inter'],tr:['Tròn trịa',"Nunito,system-ui,sans-serif","Nunito,system-ui,sans-serif",'Nunito'],cd:['Cổ điển',"Lora,Georgia,serif","Lora,Georgia,serif",'Lora'],tnr:['Times New Roman',"'Times New Roman',Tinos,serif","'Times New Roman',Tinos,serif",'Times New Roman'],mu:['Dịu nhẹ',"Mulish,system-ui,sans-serif","Mulish,system-ui,sans-serif",'Mulish']};
+const petal=(x,y,a,l,w,c,o=1)=>`<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0C${-w} ${-l*.35} ${-w*.8} ${-l*.75} 0 ${-l}C${w*.8} ${-l*.75} ${w} ${-l*.35} 0 0Z" style="fill:${c};opacity:${o}"/>`;
+const A='var(--acc)',H='var(--hi)',M='color-mix(in srgb,var(--acc) 60%,var(--hi))',G='color-mix(in srgb,var(--hi) 26%,var(--head))',G2='color-mix(in srgb,var(--hi) 14%,var(--head))';
+const ART={lotus:`<ellipse cx="60" cy="106" rx="56" ry="13" style="fill:${G2}"/><ellipse cx="136" cy="108" rx="60" ry="15" style="fill:${G}"/>`+[[-72,44],[72,44],[-48,54],[48,54]].map(([a,l])=>petal(128,104,a,l,13,A)).join('')+[[-25,62],[25,62]].map(([a,l])=>petal(128,104,a,l,15,M)).join('')+petal(128,104,0,66,16,A)+petal(128,104,-11,46,11,M)+petal(128,104,11,46,11,M)+petal(52,102,-28,24,7,M)+petal(52,102,28,24,7,M)+petal(52,102,0,30,8,A),
+leaf:`<path d="M20 116C70 100 120 74 176 14" style="fill:none;stroke:${G};stroke-width:3"/>`+[[46,107,18,A],[74,95,24,G],[100,80,28,M],[126,62,30,A],[150,41,30,G]].map(([x,y,a,c])=>petal(x,y,a-28,42,12,c)+petal(x,y,a+92,38,11,c==A?G:c==M?A:M)).join('')+petal(174,17,42,26,8,A)};
+function look(){const R=document.documentElement,p=PAL[cfg.pal]||PAL.sen,f=FONT[cfg.font]||FONT.hd,l=p[2].split(' '),d=p[3].split(' ');
+ 'head hi bg card ink mute line soft pri pi acc ai'.split(' ').forEach((k,i)=>R.style.setProperty('--'+k,`light-dark(${l[i]},${d[i]})`));
+ R.style.setProperty('--fh',f[1]);R.style.setProperty('--fb',f[2]);R.style.colorScheme=cfg.mode=='auto'?'':cfg.mode;R.dataset.dense=cfg.dense;R.lang=cfg.lang;
+ const art=$('art');art.innerHTML=ART[p[4]]||'';for(const[n,k]of STAT)n.nodeValue=_(k);
+ $('title').setAttribute('aria-label',_('Nhiệm vụ mới cho hôm nay'));for(const[i,k]of[['bHelp','Hướng dẫn dùng'],['bSet','Cài đặt'],['oP','Kỳ trước'],['oN','Kỳ sau'],['wP','Tuần trước'],['wN','Tuần sau']])$(i).setAttribute('aria-label',_(k));
+ const b=(id,k,o)=>$(id).innerHTML=o.map(([v,h])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k]==v}">${h}</button>`).join('');
+ const F=document.activeElement?.dataset?.v,FK=document.activeElement?.dataset?.k;
+ b('langs','lang',[['vi','Tiếng Việt'],['en','English']]);b('modes','mode',[['auto',_('Theo máy')],['light',_('Sáng')],['dark',_('Tối')]]);b('denses','dense',[['thoang',_('Thoáng')],['gon',_('Gọn')]]);
+ b('pals','pal',Object.entries(PAL).map(([k,q])=>[k,`<span class="sw">${q[1].split(' ').map(c=>`<i style="background:${c}"></i>`).join('')}</span>${_(q[0])}`]));
+ b('fonts','font',Object.entries(FONT).map(([k,q])=>[k,`<span style="font-family:${q[1].replace(/"/g,'')}">${_(q[0])}</span><small>${q[3]}</small>`]));
+ if(FK)document.querySelector(`#set [data-k="${FK}"][data-v="${F}"]`)?.focus();LS.set('st-look',JSON.stringify(pick()))}
+const pick=()=>({pal:cfg.pal,font:cfg.font,mode:cfg.mode,dense:cfg.dense,lang:cfg.lang});
+$('pLook').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;cfg={...cfg,[b.dataset.k]:b.dataset.v};look();draw();keep().catch(()=>toast(_('Chưa lưu được cài đặt. Thử lại.')))};
+let kq=Promise.resolve();const keep=()=>{const c={...cfg};if(!db){LS.set('st-cfg',JSON.stringify(c));return Promise.resolve()}return kq=kq.catch(()=>{}).then(()=>db.doc('data/users/'+uid+'/settings').set(c))};
+const pane=n=>{['Look','Conn','Rem'].forEach((k,i)=>{$('p'+k).hidden=i!=n;$('g'+k).setAttribute('aria-pressed',i==n)});$('setS').hidden=!n;$('set').scrollTop=0};
+$('gLook').onclick=()=>pane(0);$('gConn').onclick=()=>pane(1);$('gRem').onclick=()=>pane(2);
+
+/* lưu trữ: mỗi nhiệm vụ một tài liệu riêng của người dùng */
+const col=()=>'data/users/'+uid+'/lists/tasks',chain={};
+function save(t){draw();if(!db){LS.set('st-tasks',JSON.stringify(tasks));return Promise.resolve()}
+ const d=JSON.parse(JSON.stringify(t));return chain[t.id]=(chain[t.id]||Promise.resolve()).then(()=>db.doc(col()+'/'+t.id).set(d)).catch(()=>toast(_('Chưa lưu được thay đổi. Kiểm tra mạng rồi thử lại.')))}
+function drop(t){tasks=tasks.filter(x=>x!==t);draw();if(!db){LS.set('st-tasks',JSON.stringify(tasks));return}
+ chain[t.id]=(chain[t.id]||Promise.resolve()).then(()=>db.doc(col()+'/'+t.id).delete()).catch(()=>toast(_('Chưa xoá được. Thử lại sau.')))}
+let seq=0;
+function add(title,date,x={}){const t={id:'t'+Date.now().toString(36)+(seq++).toString(36)+Math.random().toString(36).slice(2,6),title,date,order:Date.now()+seq,ms:0,startedAt:0,done:false,...x};tasks.push(t);save(t)}
+
+/* hiển thị */
+const wkOf=d=>{const x=day(d),a=new Date(x.getFullYear(),x.getMonth(),x.getDate()-(x.getDay()+6)%7);return[iso(a),iso(new Date(a.getFullYear(),a.getMonth(),a.getDate()+6))]},plus=(d,n)=>{const x=day(d);return iso(new Date(x.getFullYear(),x.getMonth(),x.getDate()+n))};
+function lists(){const T=today(),N=nextDay();if(sel<T)sel=N;const[W0,W1]=wkOf(sel),o=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.order-b.order;
+ return{open:tasks.filter(t=>!t.done&&(view=='today'?t.date<=T:t.date>=W0&&t.date<=W1)).sort(o),done:view=='today'?tasks.filter(t=>t.done&&(t.workDate==T||t.sync!='ok')).sort((a,b)=>a.doneAt-b.doneAt):[]}}
+function draw(){const{open,done}=lists(),T=today(),N=nextDay();
+ for(const[i,a,b]of[['tToday','Hôm nay',short(T)],['tNext','Kế hoạch',_('Cả tuần')],['tOv','Tổng quan',_('Tuần, tháng')]])$(i).innerHTML=_(a)+'<small>'+b+'</small>';
+ $('ov').hidden=view!='ov';$('day').hidden=view=='ov';$('tOv').setAttribute('aria-selected',view=='ov');
+ $('tToday').setAttribute('aria-selected',view=='today');$('tNext').setAttribute('aria-selected',view=='next');if(view=='ov'){$('doneBox').hidden=true;$('list').innerHTML='';over();tick();return}
+ const wkv=view=='next';$('wk').hidden=$('h2').hidden=!wkv;$('h1').hidden=wkv;$('title').placeholder=wkv?_('Nhiệm vụ cho {0}',short(sel)):_('Nhiệm vụ mới cho hôm nay');if(wkv)week(open);
+ const card=(t,i)=>`<li data-id="${esc(t.id)}" class="${t.startedAt?'run':''}"><div class="t"><span class="n">${i+1}.</span><b>${esc(t.title)}</b><span class="ms">${hm(spent(t))}</span></div>${t.date<T&&!wkv?`<div class="old">${_('Còn lại từ {0}',short(t.date))}</div>`:''}${view=='today'?`<div class="a"><button class="g ${t.startedAt?'':'navy'}" data-a="go">${_(t.startedAt?'Tạm dừng':t.ms?'Tiếp tục':'Start')}</button><button class="g ${t.startedAt?'pri':''}" data-a="fin">${_('Kết thúc')}</button></div>`:''}<div class="m"><button class="txt" data-a="ren">${_('Sửa tên')}</button><button class="txt" data-a="mv">${wkv?_('Đổi ngày'):_('Dời sang {0}',short(N))}</button><button class="txt" data-a="del">${_('Xoá')}</button></div></li>`;
+ if(wkv&&ready){let h='';for(let i=0,d=wkOf(sel)[0];i<7;i++,d=plus(d,1)){const l=open.filter(t=>t.date==d);if(d<T&&!l.length)continue;h+=`<li class="dh"><span>${short(d)}${d==T?' ('+_('Hôm nay')+')':''}</span>${d>=T?`<button data-d="${d}">+ ${_('Thêm')}</button>`:''}</li>`+(l.map(card).join('')||`<li class="no">${_('Chưa có nhiệm vụ')}</li>`)}$('list').innerHTML=h}
+ else $('list').innerHTML=open.map(card).join('')||`<li class="empty" style="border:0">${ready?`<b>${_('Hôm nay chưa có nhiệm vụ')}</b>${_('Nhập nhiệm vụ ở ô phía trên rồi bấm Thêm.')}`:_('Đang tải nhiệm vụ')}</li>`;
+ $('doneBox').hidden=!done.length;
+ $('done').innerHTML=done.map(t=>`<li data-id="${esc(t.id)}"><span>${esc(t.title)}<small class="${t.sync=='ok'?'':'bad'}">${t.sync=='ok'?(t.row?_('Đã ghi vào Sheet, dòng {0}',esc(t.row)):_('Đã lưu trong app')):t.sync=='busy'?_('Đang ghi vào Sheet'):esc(_(t.err||'Chưa ghi vào Sheet'))}</small></span><span style="flex:none" class="ms">${_('{0} giờ',esc(cfg.lang=='en'?t.hours:String(t.hours).replace('.',',')))}</span>${t.sync=='ok'||t.sync=='busy'?'':'<button data-a="retry">'+_('Ghi lại')+'</button>'}</li>`).join('');
+ tick()}
+function week(open){const T=today(),[a,b]=wkOf(sel);$('wT').textContent=_('Tuần {0} - {1}',vn(a).slice(0,5),vn(b));$('wP').disabled=a<=T;
+ $('days').innerHTML=Array.from({length:7},(x,i)=>{const d=plus(a,i),n=open.filter(t=>t.date==d).length,[w,m]=short(d).split(' ');return`<button data-d="${d}" aria-pressed="${d==sel}" ${d<T?'disabled':''}>${w}<b>${+m.slice(0,2)}</b><small>${n?_('{0} việc',n):'-'}</small></button>`}).join('')}
+const pickDay=e=>{const d=e.target.closest('[data-d]')?.dataset.d;if(!d)return;sel=d;draw();$('title').focus();$('title').scrollIntoView({block:'center'})};
+$('days').onclick=pickDay;$('wN').onclick=()=>{sel=plus(wkOf(sel)[0],7);draw()};$('wP').onclick=()=>{const m=plus(wkOf(sel)[0],-7),T=today();sel=m<T?T:m;draw()};
+function tick(){const T=today();let sum=0,run=null;
+ for(const t of tasks){if(t.startedAt)run=t;if(t.done){if(t.workDate==T)sum+=t.hours*36e5}else if(t.workDate==T)sum+=spent(t)}
+ const s=hm(sum);$('total').textContent=run?s:s.slice(0,-3);$('now').textContent=run?_('Đang làm: {0}',run.title):_('Tổng giờ hôm nay');
+ for(const li of $('list').children){const t=byId(li.dataset.id);if(t)li.querySelector('.ms').textContent=hm(spent(t))}}
+let tm;function toast(m,b,f){clearTimeout(tm);const e=$('toast');e.children[0].textContent=m;e.children[1].textContent=b||_('Đóng');e.children[1].onclick=()=>{e.hidden=true;f?.()};e.hidden=false;tm=setTimeout(()=>e.hidden=true,b?9e3:6e3)}
+function note(m,b,f){const e=$('note');e.textContent=m;if(b){const k=document.createElement('button');k.textContent=b;k.className='navy';k.style.display='block';k.onclick=()=>{e.hidden=true;f?.()};e.append(k)}e.hidden=!m}
+function go(v){view=v;draw()}
+
+/* đồng hồ */
+function pause(t){if(!t.startedAt)return;t.ms=spent(t);t.startedAt=0;save(t)}
+function start(t){for(const o of tasks)if(o!==t&&o.startedAt){pause(o);toast(_('Đã tạm dừng: {0}',o.title))}
+ if(t.ms&&t.workDate&&t.workDate<today())toast(_('Giờ cộng dồn từ {0}. Kiểm tra số giờ khi kết thúc.',short(t.workDate)));
+ t.startedAt=Date.now();t.workDate=today();save(t);trayNow()}
+$('list').onclick=e=>{if(e.target.dataset.d)return pickDay(e);const a=e.target.dataset.a,t=byId(e.target.closest('li')?.dataset.id);if(!a||!t)return;
+ if(a=='go')t.startedAt?(pause(t),trayNow()):start(t);
+ if(a=='fin')openFin(t);
+ if(a=='mv'&&view=='today'){pause(t);t.date=nextDay();save(t)}
+ if(a=='mv'&&view=='next'){const i=document.createElement('input');i.type='date';i.min=today();i.value=t.date;i.setAttribute('aria-label',_('Đổi ngày'));e.target.replaceWith(i);i.focus();try{i.showPicker()}catch{}const ok=()=>{if(i.value&&i.value!=t.date&&i.value>=today()){t.date=i.value;save(t);toast(_('Đã chuyển sang {0}',short(t.date)))}else draw()};i.onchange=ok;i.onblur=()=>setTimeout(()=>i.isConnected&&draw(),200)}
+ if(a=='del'){drop(t);const c={...t,startedAt:0,ms:spent(t)};toast(_('Đã xoá: {0}',t.title),_('Hoàn tác'),()=>{tasks.push(c);save(c)})}
+ if(a=='ren'){const b=e.target.closest('li').querySelector('b'),i=document.createElement('input');i.value=t.title;i.maxLength=300;i.setAttribute('aria-label',_('Tên nhiệm vụ'));b.replaceWith(i);i.focus();let z=0;const ok=k=>{if(z++)return;const v=i.value.trim();if(k&&v&&v!=t.title){t.title=v;save(t)}else draw()};i.onblur=()=>ok(1);i.onkeydown=k=>{if(k.key=='Enter')ok(1);if(k.key=='Escape')ok(0)}}};
+$('done').onclick=e=>{if(e.target.dataset.a=='retry')push(byId(e.target.closest('li').dataset.id))};
+const target=()=>view=='today'?today():sel<today()?nextDay():sel,clean=s=>s.replace(/^\s*(?:\d+\s*[\/.)]|[-•*])\s+/,'').trim().slice(0,300);
+/* dòng "T2: việc" hoặc tiêu đề "Thứ 2" trong tab Kế hoạch chọn ngày trong tuần đang xem */
+const WD=[/^(?:t|thứ)\s*2|^thứ hai|^mon(?:day)?/i,/^(?:t|thứ)\s*3|^thứ ba|^tue(?:sday)?/i,/^(?:t|thứ)\s*4|^thứ tư|^wed(?:nesday)?/i,/^(?:t|thứ)\s*5|^thứ năm|^thu(?:rsday)?/i,/^(?:t|thứ)\s*6|^thứ sáu|^fri(?:day)?/i,/^(?:t|thứ)\s*7|^thứ bảy|^sat(?:urday)?/i,/^cn|^chủ nhật|^sun(?:day)?/i];
+function addAll(lines){const T=today();let d=target(),n=0;const a=wkOf(d)[0];for(const x of lines.slice(0,100)){let v=clean(x);if(!v)continue;
+  if(view=='next')for(let i=0;i<7;i++){const m=WD[i].exec(v),k=m&&/^\s*(?:\(?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\)?)?\s*(?::|$)\s*(.*)$/.exec(v.slice(m[0].length));if(k){d=plus(a,i);if(d<T)d=T;v=clean(k[1]);break}}
+  if(v){add(v,d);n++}}return n}
+$('add').onsubmit=e=>{e.preventDefault();if(!ready||!$('title').value.trim())return;addAll([$('title').value]);$('title').value='';$('title').focus()};
+$('title').onpaste=e=>{const l=e.clipboardData.getData('text').split(/\r?\n/).filter(x=>x.trim());if(l.length>1&&ready){e.preventDefault();toast(_('Đã thêm {0} nhiệm vụ',addAll(l)))}};
+$('tToday').onclick=()=>go('today');$('tNext').onclick=()=>go('next');$('tOv').onclick=()=>go('ov');$('bHelp').onclick=()=>$('help').showModal();$('helpX').onclick=()=>$('help').close();
+
+/* tổng quan */
+let ok_='w',off=0,dl=null;const nf=(n,d=1)=>{const x=(Math.round(n*100)/100).toFixed(2).replace(/\.?0+$/,'');return cfg.lang=='en'?x:x.replace('.',',')};
+function span(o){const d=new Date();if(ok_=='w'){const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7+7*o);return[a,new Date(a.getFullYear(),a.getMonth(),a.getDate()+6)]}return[new Date(d.getFullYear(),d.getMonth()+o,1),new Date(d.getFullYear(),d.getMonth()+o+1,0)]}
+const within=o=>{const[a,b]=span(o).map(iso);return tasks.filter(t=>t.done&&t.workDate>=a&&t.workDate<=b).sort((x,y)=>x.workDate<y.workDate?-1:x.workDate>y.workDate?1:x.doneAt-y.doneAt)},sumH=l=>l.reduce((s,t)=>s+(+t.hours||0),0);
+const oName=()=>{const[a,b]=span(off).map(iso);return ok_=='w'?_('Tuần {0} - {1}',vn(a).slice(0,5),vn(b)):_('Tháng {0}',vn(a).slice(3))};
+function over(){const l=within(off),h=sumH(l),days=new Set(l.filter(t=>t.hours>0).map(t=>t.workDate)).size,dn=l.filter(t=>isDone(t.status)).length,T=today();
+ $('oW').setAttribute('aria-pressed',ok_=='w');$('oM').setAttribute('aria-pressed',ok_=='m');$('oT').textContent=oName();$('oN').disabled=off>=0;
+ $('kpi').innerHTML=[[nf(h),_('Tổng giờ')],[l.length,_('Việc đã ghi')],[dn+'/'+l.length,_('Việc Done')],[nf(days?h/days:0),_('Giờ mỗi ngày làm')]].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+ const p=sumH(within(off-1)),df=h-p;$('cmp').textContent=p||h?_(df>=0?'Nhiều hơn kỳ trước {0} giờ (kỳ trước {1} giờ).':'Ít hơn kỳ trước {0} giờ (kỳ trước {1} giờ).',nf(Math.abs(df)),nf(p)):'';
+ const[a,b]=span(off),D=[];for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=iso(d);D.push([k,sumH(l.filter(t=>t.workDate==k))])}const mx=Math.max(1,...D.map(x=>x[1]));
+ $('bars').className=ok_=='m'?'mo':'';$('bars').innerHTML=D.map(([k,v],i)=>`<div class="${v?'':'off'}" title="${short(k)}: ${_('{0} giờ',nf(v))}">${ok_=='w'&&v?nf(v):''}<i style="height:${Math.round(v/mx*72)}%"></i><span>${ok_=='w'?short(k).split(' ')[0]:i%5==0?i+1:''}</span></div>`).join('');
+ const by={};for(const t of l)(by[t.workDate]??=[]).push(t);$('log').innerHTML=Object.keys(by).sort().reverse().map(k=>`<h3><span>${short(k)}</span>${_('{0} giờ',nf(sumH(by[k])))}</h3>`+by[k].map(t=>`<p><span>${esc(t.title)}<small>${esc([t.status,t.pct+'%',t.type,t.sub,...Object.values(t.x||{}),t.note].filter(Boolean).join(', '))}</small></span><b>${_('{0} giờ',nf(t.hours))}</b></p>`).join('')).join('')||`<p class="hint" style="border:0">${_('Bấm Kết thúc một nhiệm vụ để thấy ở đây.')}</p>`;
+ $('oC').disabled=$('oX').disabled=!l.length;$('oX').hidden=!dl}
+$('oW').onclick=()=>{ok_='w';off=0;over()};$('oM').onclick=()=>{ok_='m';off=0;over()};$('oP').onclick=()=>{off--;over()};$('oN').onclick=()=>{off++;over()};
+$('oC').onclick=async()=>{const l=within(off),by={};for(const t of l)(by[t.workDate]??=[]).push(t);const x=[_('Báo cáo công việc: {0}',oName()),_('Tổng {0} giờ, {1} việc',nf(sumH(l)),l.length),''];for(const k in by){x.push(short(k)+' ('+_('{0} giờ',nf(sumH(by[k])))+')');for(const t of by[k])x.push('- '+t.title+': '+_('{0} giờ',nf(t.hours))+', '+t.status+(t.link?', '+t.link:''));x.push('')}
+ try{await navigator.clipboard.writeText(x.join('\n').trim());toast(_('Đã sao chép báo cáo'))}catch{toast(_('Trình duyệt không cho sao chép. Thử lại.'))}};
+const lib=()=>window.XLSX?Promise.resolve():new Promise((a,b)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';e.onload=a;e.onerror=()=>{e.remove();b({})};document.head.append(e)});
+function book(l){const W=toRow({...cfg.heads,x:Object.fromEntries(cfg.xtra.map(x=>[x.h,x.h]))}).map(x=>x??''),S=s=>Math.round((Date.UTC(...s.split('-').map((x,i)=>i==1?x-1:+x))-Date.UTC(1899,11,30))/864e5);
+ const A=[W,...l.map((t,i)=>toRow({...vals(t,i+1),title:t.title,link:t.link||'',note:t.note||'',x:t.x||{},date:{t:'n',v:S(t.workDate),z:'dd/mm/yyyy'},pct:{t:'n',v:t.pct/100,z:'0%'},hours:{t:'n',v:t.hours,z:'0.00'}}))],w=XLSX.utils.aoa_to_sheet(A);
+ w['!cols']=W.map((x,i)=>({wch:i==ci(cfg.map.title)?50:Math.max(12,x.length+2)}));const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,w,_('Công việc'));
+ const s=XLSX.utils.aoa_to_sheet([[_('Báo cáo công việc: {0}',oName())],[_('Tổng giờ'),sumH(l)],[_('Việc đã ghi'),l.length],[],[_('Ngày làm'),_('Số việc'),_('Số giờ')],...[...new Set(l.map(t=>t.workDate))].map(d=>{const x=l.filter(t=>t.workDate==d);return[vn(d),x.length,Math.round(sumH(x)*100)/100]})]);s['!cols']=[{wch:44},{wch:12},{wch:12}];XLSX.utils.book_append_sheet(b,s,_('Tổng quan'));return b}
+$('oX').onclick=async()=>{$('oX').disabled=true;try{await lib();const[a]=span(off).map(iso);await dl.save({filename:'Bao cao cong viec '+(ok_=='w'?'tuan ':'thang ')+a+'.xlsx',data:XLSX.write(book(within(off)),{type:'array',bookType:'xlsx'})});toast(_('Đã tải file Excel'))}catch(e){if(e?.code!='declined')toast(_('Chưa tải được file Excel. Thử lại.'))}$('oX').disabled=false};
+
+/* kết thúc và ghi Sheet */
+const isDone=x=>/^(done|complete|finish|passed|hoàn thành|đã xong|xong)/i.test(x||''),isStop=x=>/cancel|hu[ỷỉ]|hủy/i.test(x||''),isRun=x=>/progress|đang/i.test(x||'');
+/* form theo Sheet: chỉ hiện cột có trong mẫu, danh sách chọn lấy từ dropdown của Sheet */
+const optsOf=k=>(cfg.opts?cfg.opts[cfg.map[k]]:low(cfg.heads[k])==low(HEADS[k])?OPT[k]:null)||(k=='status'?OPT.status:null);
+const ctl=(id,label,list,val,blank)=>{const L=list&&val&&!list.includes(val)?[val,...list]:list;return`<label class="${list&&list.join('').length<160?'':'wide'}">${esc(label)}${list?`<select id="${id}">${blank?`<option value="">${_('Chưa chọn')}</option>`:''}${L.map(o=>`<option value="${esc(o)}" ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="${id}" maxlength="1000" autocomplete="off" value="${esc(val)}">`}</label>`};
+function openFin(t){finId=t.id;$('finT').textContent=t.title;const last=JSON.parse(LS.get('st-last')||'{}'),lx=last.x||{},H=cfg.heads,M=cfg.map;
+ $('fDate').value=t.workDate||today();$('fHours').value=(Math.round(spent(t)/36e3)/100).toFixed(2);
+ const so=optsOf('status'),mem=(k,l)=>{const v=t[k]??(l?last[k]:'')??'';return v};let h='';
+ if(M.status)h+=ctl('fStatus',H.status,so,so.find(isDone)||so[0]);
+ if(M.pct)h+=`<label>${esc(H.pct)}<input id="fPct" type="number" min="0" max="100" step="1" required value="${isDone(so.find(isDone)||so[0])?100:0}"></label>`;
+ for(const[k,id]of[['type','fType'],['sub','fSub'],['cat','fCat']])if(M[k]){const l=optsOf(k);h+=ctl(id,H[k],l,mem(k,l),true)}
+ cfg.xtra.forEach((x,i)=>{const l=cfg.opts?.[x.c];h+=ctl('fx'+i,x.h,l,t.x?.[x.h]??(l?lx[x.h]:'')??'',true)});
+ if(M.link)h+=ctl('fLink',H.link,null,t.link||'');if(M.note)h+=ctl('fNote',H.note,null,'');
+ $('fMore').innerHTML=h;$('fCarry').checked=false;$('carryBox').hidden=!!M.status;if(M.status)stat(true);$('carryT').textContent=_('Làm tiếp vào {0}',short(nextDay()));document.querySelector('#finF .pri').textContent=_(sotay.hook.url?'Ghi vào Sheet':'Lưu');$('fin').showModal()}
+function stat(first){const v=$('fStatus').value,d=isDone(v),c=isStop(v);if($('fPct'))$('fPct').value=d?100:isRun(v)?50:0;$('carryBox').hidden=d||c;$('fCarry').checked=!first&&!d&&!c}
+$('fMore').onchange=e=>{if(e.target.id=='fStatus')stat()};
+$('finX').onclick=()=>$('fin').close();
+$('finF').onsubmit=e=>{e.preventDefault();const t=byId(finId);$('fin').close();if(!t||t.done)return;
+ const g=i=>$(i)?.value.trim()??'',X={};cfg.xtra.forEach((x,i)=>X[x.h]=g('fx'+i));const st=$('fStatus')?g('fStatus'):$('fCarry').checked?'In progress':'Done',x={type:g('fType'),sub:g('fSub'),cat:g('fCat'),link:g('fLink'),x:X};LS.set('st-last',JSON.stringify({type:x.type,sub:x.sub,cat:x.cat,x:X}));
+ Object.assign(t,x,{ms:spent(t),startedAt:0,done:true,doneAt:Date.now(),workDate:$('fDate').value,hours:+$('fHours').value,status:st,pct:$('fPct')?+$('fPct').value:isDone(st)?100:0,note:g('fNote'),sync:'wait',err:''});
+ if($('fCarry').checked&&!$('carryBox').hidden)add(t.title,nextDay(),x);
+ trayNow();save(t);push(t)};
+const sid=()=>(/\/d\/([\w-]{20,})/.exec(cfg.url)||[])[1],A1=r=>"'"+cfg.tab.replace(/'/g,"''")+"'!"+r;
+const call=async(tool,i)=>{const r=await mcp.callTool('Google Sheets',tool,i,{cache:false});let p=r.payload;if(typeof p=='string')try{p=JSON.parse(p)}catch{}return p?.content??p};
+function why(e){const c=e?.code;return c=='consent_required'||c=='not_granted'||c=='approval_required'?'Chưa được cho phép dùng Google Sheets. Bấm Ghi lại và chọn cho phép.':c=='blocked_by_policy'?'Tổ chức đang chặn quyền ghi Google Sheets.':c=='tool_error'?'Google Sheets từ chối. Kiểm tra link, tên tab và quyền sửa file.':e?.vi||'Chưa ghi được. Kiểm tra mạng rồi bấm Ghi lại.'}
+const bad=m=>Object.assign(new Error(m),{vi:m});
+async function raw(){if(!mcp)throw bad('Chưa nối Google Sheet. Làm theo 4 bước trong Cài đặt, Mẫu Sheet.');if(!sid())throw bad('Chưa nối Google Sheet. Bấm Đọc cột từ Sheet rồi Lưu.');
+ return(await call('get_values',{spreadsheetId:sid(),range:A1('A1:Z5000')}))?.values||[]}
+const low=x=>String(x??'').trim().toLowerCase();
+async function read(){const v=await raw(),h=v[cfg.hr-1]||[];for(const[k]of F){const c=cfg.map[k];if(c&&low(h[ci(c)])!=low(cfg.heads[k]))throw bad('Tiêu đề cột trong Sheet không khớp với mẫu đã cài. Mở Cài đặt, Mẫu Sheet và bấm Đọc cột từ Sheet.')}for(const x of cfg.xtra)if(low(h[ci(x.c)])!=low(x.h))throw bad('Tiêu đề cột trong Sheet không khớp với mẫu đã cài. Mở Cài đặt, Mẫu Sheet và bấm Đọc cột từ Sheet.');return v}
+/* danh sách chọn lấy từ quy tắc dropdown ở các dòng ngay dưới tiêu đề */
+async function drops(){const id=sid(),a=A1('A'+(cfg.hr+1)+':Z'+(cfg.hr+3));try{const p=await call('get_spreadsheet',{spreadsheetId:id,ranges:[a],fields:['sheets.data.rowData.values.dataValidation']}),o={};
+ for(const r of p?.sheets?.[0]?.data?.[0]?.rowData||[])for(const[i,c]of(r.values||[]).entries()){const d=c?.dataValidation?.condition,l=cl(i);if(!d||o[l])continue;let v=(d.values||[]).map(x=>String(x.userEnteredValue??''));
+  if(d.type=='ONE_OF_RANGE'&&v[0])v=((await call('get_values',{spreadsheetId:id,range:v[0].replace(/^=/,'').replace(/\$/g,'')}).catch(()=>null))?.values||[]).flat().map(String);else if(d.type!='ONE_OF_LIST')continue;
+  v=[...new Set(v.map(x=>x.trim()).filter(Boolean))].slice(0,200);if(v.length)o[l]=v}
+ return o}catch(e){console.error(e);return null}}
+const vals=(t,no)=>({no,date:vn(t.workDate),title:safe(t.title),type:t.type||'',sub:t.sub||'',status:t.status,cat:t.cat||'',pct:t.pct+'%',hours:t.hours,link:safe(t.link||''),note:safe(t.note||''),x:Object.fromEntries(Object.entries(t.x||{}).map(([k,v])=>[k,safe(v)]))});
+const toRow=o=>{const n=Math.max(...Object.values(cfg.map).map(ci),...cfg.xtra.map(x=>ci(x.c)))+1,a=Array(n).fill(null);for(const[k]of F)if(cfg.map[k])a[ci(cfg.map[k])]=o[k];for(const x of cfg.xtra)a[ci(x.c)]=o.x?.[x.h]??'';return a};
+const safe=s=>/^[=+\-@'\d]/.test(s)?"'"+s:s;
+let q=Promise.resolve();
+function push(t){if(!sotay.hook.url){t.sync='ok';t.row=0;save(t);toast(_('Đã lưu trong app'));return Promise.resolve()}t.sync='busy';t.err='';draw();return q=q.then(async()=>{try{
+  const v=await read(),T=ci(cfg.map.title),N=ci(cfg.map.no),same=r=>r&&String(r[T]||'').trim()==t.title.trim();
+  let row=t.tryRow&&t.trySheet==sid()+cfg.tab&&same(v[t.tryRow-1])?t.tryRow:0;
+  if(!row){let last=cfg.hr;v.forEach((r,i)=>{if(i>=cfg.hr&&r.some((c,j)=>j!=N&&String(c??'').trim()))last=i+1});row=last+1;
+   const no=N<0||String(v[row-1]?.[N]??'').trim()?null:(last>cfg.hr&&parseInt(v[last-1]?.[N])||0)+1;
+   t.tryRow=row;t.trySheet=sid()+cfg.tab;await save(t);
+   const line=toRow(vals(t,no)),rg=A1('A'+row+':'+cl(line.length-1)+row);
+   await call('update_values',{spreadsheetId:sid(),range:rg,values:[line]});
+   const b=await call('get_values',{spreadsheetId:sid(),range:rg});if(!same(b?.values?.[0]))throw bad('Sheet chưa nhận dữ liệu. Bấm Ghi lại.')}
+  t.row=row;t.sync='ok';t.err='';await save(t);toast(_('Đã ghi vào Sheet, dòng {0}',row))
+ }catch(e){console.error(e);t.sync='error';t.err=why(e);await save(t)}})}
+
+/* cài đặt */
+let em={},eh={},er=[],cols=[],xs={},eo=null,rk='';const key=()=>$('sUrl').value.trim()+'|'+$('sTab').value.trim()+'|'+$('sHr').value;const ICO=['','☀️','⏰','🔔','📝','✅','🎯','💪','☕','🌿','🌸','🚀','❤️'];
+function fill(){$('sHook').value=sotay.hook.url;$('sUrl').value=cfg.url;$('sTab').value=cfg.tab;$('sHr').value=cfg.hr;$('sWk').checked=cfg.wk;$('sMsg').textContent=$('nMsg').textContent='';em={...cfg.map};eh={...cfg.heads};er=cfg.rems.map(x=>({...x}));cols=[];for(const k in em)if(em[k])cols[ci(em[k])]=eh[k];xs={};for(const x of cfg.xtra){cols[ci(x.c)]=x.h;xs[x.c]=true}eo=cfg.opts;rk=key();drawMap();drawRem();link()}
+const link=()=>{const u=$('sUrl').value.trim(),ok=/^https:\/\/docs\.google\.com\/spreadsheets\//.test(u);$('sOpen').hidden=!ok;if(ok)$('sOpen').href=u};$('sUrl').oninput=link;
+function drawMap(){const n=Math.max(cols.length,12);$('maps').innerHTML=F.map(([k,l])=>`<label>${esc(_(l))}<select data-f="${k}"><option value="">${_('Không ghi')}</option>${Array.from({length:Math.min(n,26)},(x,i)=>`<option value="${cl(i)}" ${em[k]==cl(i)?'selected':''}>${cl(i)}${cols[i]?': '+esc(cols[i]):''}</option>`).join('')}</select></label>`).join('');drawX()}
+const xl=()=>cols.map((h,i)=>({c:cl(i),h})).filter(x=>x.h&&!Object.values(em).includes(x.c)).slice(0,14);
+function drawX(){const l=xl();$('xBox').hidden=!l.length;$('xs').innerHTML=l.map(x=>`<label class="chk"><input type="checkbox" data-c="${x.c}" ${xs[x.c]?'checked':''}><span>${x.c}: ${esc(x.h)}</span></label>`).join('')}
+$('xs').onchange=e=>{xs[e.target.dataset.c]=e.target.checked};
+$('maps').onchange=e=>{em[e.target.dataset.f]=e.target.value;eh[e.target.dataset.f]=cols[ci(e.target.value)]||'';drawX()};
+$('sDef').onclick=()=>{em={...MAP};eh={...HEADS};cols=[];for(const k in em)cols[ci(em[k])]=eh[k];xs={};eo=null;$('sHr').value=1;drawMap()};
+function drawRem(){$('rems').innerHTML=er.map((x,i)=>`<div class="rem" data-i="${i}"><div><input type="checkbox" data-p="on" aria-label="${_('Bật lời nhắc')}" ${x.on?'checked':''}><input type="time" data-p="at" required aria-label="${_('Giờ nhắc')}" value="${esc(x.at)}"><select class="ico" data-p="icon" aria-label="Icon">${ICO.map(c=>`<option value="${c}" ${c==x.icon?'selected':''}>${c||_('Không')}</option>`).join('')}</select></div><input data-p="msg" maxlength="200" aria-label="${_('Nội dung nhắc')}" value="${esc(x.msg)}" placeholder="${esc(defMsg(x.tab))}"><select data-p="tab" aria-label="${_('Khi nhắc thì mở')}"><option value="today" ${x.tab=='today'?'selected':''}>${_('Mở tab Hôm nay')}</option><option value="next" ${x.tab=='next'?'selected':''}>${_('Mở tab Kế hoạch')}</option><option value="ov" ${x.tab=='ov'?'selected':''}>${_('Mở tab Tổng quan')}</option></select><div><button type="button" class="txt" data-b="try">${_('Xem thử')}</button><button type="button" class="txt" data-b="del">${_('Xoá')}</button></div></div>`).join('')||`<p class="hint">${_('Chưa có lời nhắc nào.')}</p>`}
+const defMsg=t=>_(t=='next'?'Đến giờ lên plan cho {ngày}. Đã có {số việc} nhiệm vụ.':t=='ov'?'Xem lại công việc tuần này và chuẩn bị báo cáo.':'Hôm nay có {số việc} nhiệm vụ. Chọn việc đầu tiên và bấm Start.');
+const say=x=>{const T=today(),nx=x.tab=='next',n=tasks.filter(t=>!t.done&&(nx?t.date==nextDay():t.date<=T)).length;return((x.icon?x.icon+' ':'')+(x.msg.trim()||(!n&&x.tab=='today'?_('Hôm nay chưa có nhiệm vụ. Thêm việc cần làm nhé.'):defMsg(x.tab)))).replace(/\{(ngày|day)\}/gi,short(nx?nextDay():T)).replace(/\{(số việc|count)\}/gi,n)};
+$('rems').oninput=$('rems').onchange=e=>{const x=er[e.target.closest('.rem')?.dataset.i],p=e.target.dataset.p;if(!x||!p)return;x[p]=p=='on'?e.target.checked:e.target.value;if(p=='tab')e.target.closest('.rem').querySelector('[data-p=msg]').placeholder=defMsg(x.tab)};
+$('rems').onclick=e=>{const b=e.target.dataset.b,i=e.target.closest('.rem')?.dataset.i;if(b=='del'){er.splice(i,1);drawRem()}if(b=='try'){const m=say(er[i]);$('nMsg').className='msg good';$('nMsg').textContent=m;alertMe(m)}};
+$('rAdd').onclick=()=>{if(er.length>=12)return;er.push({id:'r'+Date.now().toString(36),at:'14:00',icon:'⏰',msg:'',tab:'today',on:true});drawRem()};
+const grab=()=>({...cfg,url:$('sUrl').value.trim(),tab:$('sTab').value.trim()||'Trang tính1',hr:Math.max(1,parseInt($('sHr').value)||1),wk:$('sWk').checked,map:{...em},heads:{...eh},opts:eo,xtra:xl().filter(x=>xs[x.c]),rems:er.map(x=>({...x}))});
+function okMap(){const u=Object.values(em).filter(Boolean);if(!em.title||!em.date||!em.hours)return'Cần chọn cột cho Ngày làm, Tên việc và Số giờ.';if(new Set(u).size<u.length)return'Có hai thông tin đang chọn cùng một cột.';return''}
+$('bSet').onclick=()=>{fill();pane(0);$('set').showModal()};$('setX').onclick=()=>$('set').close();
+async function saveCfg(){const n=new Date(),c=p2(n.getHours())+':'+p2(n.getMinutes());cfg=grab();for(const x of cfg.rems)if(x.at<=c)LS.set('st-r-'+x.id,today()+x.at);draw();await keep()}
+$('setF').onsubmit=async e=>{e.preventDefault();if($('sHook').value.trim()&&(key()!=rk||$('sHook').value.trim()!=sotay.hook.url)){pane(1);await readCols();return}const w=okMap();if(w){pane(1);$('sMsg').className='msg';$('sMsg').textContent=_(w);return}if(er.some(x=>!x.at)){pane(2);$('nMsg').className='msg';$('nMsg').textContent=_('Chọn giờ cho từng lời nhắc.');return}try{await saveCfg();$('set').close();toast(_('Đã lưu cài đặt'))}catch{$('sMsg').className='msg';$('sMsg').textContent=_('Chưa lưu được cài đặt. Thử lại.')}};
+const RX={no:/^(no\.?|stt|#|số thứ tự)$/i,date:/timeline|date|ngày/i,title:/action|task|title|công việc|nhiệm vụ|hạng mục|đầu mục|mô tả/i,sub:/sub/i,type:/^type|^loại|phân loại/i,status:/status|trạng thái/i,cat:/category|nhóm|danh mục/i,pct:/%|finish|tiến độ/i,hours:/hour|giờ|spent|thời gian/i,link:/link|document|tài liệu|ticket/i,note:/note|ghi chú/i};
+/* nối Apps Script: kiểm tra link, lấy link Sheet và tên tab */
+async function hookUp(){const m=$('sMsg'),u=$('sHook').value.trim();m.className='msg good';m.textContent=_('Đang kiểm tra');try{const i=await sotay.hook.send({op:'info'},u);sotay.hook.save(u);$('sUrl').value=i.url;link();$('tabs').innerHTML=i.tabs.map(t=>`<option value="${esc(t)}">`).join('');if(!i.tabs.includes($('sTab').value.trim()))$('sTab').value=i.tabs[0];return true}catch(e){m.className='msg';m.textContent=_(why(e));return false}}
+$('sCopy').onclick=async()=>{try{const p=sotay.hook.script();if(window.ClipboardItem&&navigator.clipboard.write)await navigator.clipboard.write([new ClipboardItem({'text/plain':p.then(t=>new Blob([t],{type:'text/plain'}))})]);else await navigator.clipboard.writeText(await p);toast(_('Đã sao chép đoạn mã'));$('sCopy').textContent=_('Đã sao chép đoạn mã')}catch(e){console.error(e);$('sMsg').className='msg';$('sMsg').textContent=_('Chưa sao chép được. Mở app bằng Chrome hoặc Edge rồi thử lại.')}};
+$('sInit').onclick=async()=>{if(!await hookUp())return;const m=$('sMsg'),head=Array(12).fill(''),L={};for(const[k]of F){head[ci(MAP[k])]=HEADS[k];if(OPT[k])L[ci(MAP[k])]=OPT[k]}try{const x=await sotay.hook.send({op:'init',tab:$('sTab').value.trim(),head,lists:L});if(!x.made){m.className='msg';m.textContent=_('Tab này đã có dữ liệu nên app không tạo cột mẫu.');return}$('sHr').value=1;await readCols()}catch(e){m.className='msg';m.textContent=_(why(e))}};
+const readCols=async()=>{if(!await hookUp())return;const m=$('sMsg'),old=cfg;m.className='msg good';m.textContent=_('Đang kiểm tra');cfg=grab();const hr=cfg.hr;try{const pr=raw(),po=drops();cfg=old;const v=await pr,h=(v[hr-1]||[]).map(x=>String(x??'').trim());if(!h.some(Boolean))throw bad('Dòng tiêu đề đang trống. Kiểm tra tên tab và số dòng.');cols=h;const used=new Set(),nm={};
+ for(const[k]of F){const i=h.findIndex(x=>x&&low(x)==low(eh[k]||HEADS[k]));if(i>=0&&!used.has(i)){nm[k]=i;used.add(i)}}
+ for(const[k]of F)if(nm[k]==null){const i=h.findIndex((x,j)=>x&&!used.has(j)&&RX[k].test(x));if(i>=0){nm[k]=i;used.add(i)}}
+ for(const[k]of F){em[k]=nm[k]==null?'':cl(nm[k]);eh[k]=nm[k]==null?'':h[nm[k]]}
+ eo=await po;xs={};h.forEach((x,i)=>{if(x)xs[cl(i)]=true});rk=key();
+ drawMap();const w=okMap();m.className=w?'msg':'msg good';m.textContent=_(w||'Đã đọc cột và danh sách chọn. Kiểm tra bên dưới rồi bấm Lưu.')}catch(e){m.className='msg';m.textContent=_(why(e))}finally{cfg=old}};
+$('sTest').onclick=readCols;
+
+/* nhắc nhở: cửa sổ app hiện ở góc phải dưới kèm thông báo của máy */
+async function alertMe(body){if(!desk?.notification)return false;let ok=true;
+ await desk.window.show().catch(()=>{});await desk.window.place({anchor:'bottom_right',margin:16}).catch(()=>{});
+ if(await desk.permissions.state('notifications').catch(()=>'')=='granted')await desk.notification.show({body}).catch(()=>ok=false);else ok=false;return ok}
+function remind(x){if(x.tab=='next')sel=nextDay();go(x.tab);const m=say(x);note(m,_(x.tab=='next'?'Tôi đã lên plan xong':'Đã xem'));if(x.tab=='next')$('title').focus();alertMe(m)}
+function check(){if(!ready)return;const d=new Date(),T=today(),c=p2(d.getHours())+':'+p2(d.getMinutes());if(T!=check.d){check.d=T;draw()}
+ if(cfg.wk&&d.getDay()%6==0)return;if(document.querySelector('dialog[open]'))return;
+ const due=cfg.rems.filter(x=>x.on&&x.at&&x.at<=c&&LS.get('st-r-'+x.id)!=T+x.at).sort((a,b)=>a.at<b.at?1:-1);if(!due.length)return;for(const x of due)LS.set('st-r-'+x.id,T+x.at);
+ const late=cfg.rems.some(x=>x.on&&x.at<=c&&x.at>due[0].at);if(!late)remind(due[0])}
+$('sNoti').onclick=async()=>{const m=$('nMsg');m.className='msg';if(!desk?.notification){m.textContent=_('Trình duyệt này không hỗ trợ thông báo. Dùng Chrome hoặc Edge trên máy tính.');return}
+ try{const s=await desk.permissions.request(['notifications','menu-bar']);if(s.notifications=='denied'){m.textContent=_('Thông báo đang bị tắt cho app này.');await desk.permissions.manage();return}
+ await setTray();const ok=await alertMe(_('Nhắc nhở đã bật: {0}.',er.filter(x=>x.on).map(x=>x.at).sort().join(', ')||'-'));m.className='msg'+(ok?' good':'');m.textContent=_(ok?'Đã bật. Bạn sẽ thấy thông báo thử ở góc màn hình.':'Chưa gửi được thông báo. Kiểm tra cài đặt thông báo của máy.')}catch(e){m.textContent=_('Chưa bật được nhắc nhở. Thử lại khi cửa sổ app đang mở.')}};
+function icon(n,mono){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),u=n/256;x.scale(u,u);
+ if(!mono){x.fillStyle='#0a3323';x.beginPath();x.roundRect(8,8,240,240,54);x.fill()}
+ x.lineCap=x.lineJoin='round';x.lineWidth=mono?26:22;x.strokeStyle=mono?'#000':'#f7f4d5';x.beginPath();x.arc(128,136,76,0,7);x.stroke();x.beginPath();x.moveTo(104,34);x.lineTo(152,34);x.stroke();
+ x.strokeStyle=mono?'#000':'#d3968c';x.beginPath();x.moveTo(96,138);x.lineTo(120,162);x.lineTo(162,112);x.stroke();return c.toDataURL('image/png')}
+let trayOn=false,win=false;
+async function setTray(){if(!desk?.tray)return;const r=tasks.find(t=>t.startedAt);await desk.tray.set({icon:icon(64,!win),iconIsTemplate:!win,toolTip:r?_('Đang làm: {0}',r.title).slice(0,99):_('Sổ tay công việc'),click:()=>desk.window.show().catch(()=>{})}).then(()=>trayOn=true).catch(()=>{})}
+const trayNow=()=>{if(trayOn)setTray()};
+
+/* cài app và sao lưu */
+function getBtn(){$('bGet').hidden=sotay.install.isApp()}
+addEventListener('st-install',getBtn);getBtn();
+$('bGet').onclick=async()=>{if(!await sotay.install.run())note(_('Trên máy tính: mở trang bằng Chrome hoặc Edge, bấm biểu tượng cài đặt ở cuối thanh địa chỉ, hoặc menu ba chấm rồi chọn Cài đặt trang này dưới dạng ứng dụng. Trên iPhone: bấm Chia sẻ, chọn Thêm vào Màn hình chính.'),_('Đã hiểu'))};
+$('kOut').onclick=()=>sotay.backup.save().then(()=>toast(_('Đã tải file sao lưu')));
+$('kIn').onclick=()=>$('kF').click();
+$('kF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await f.text(),j=JSON.parse(t);if(j.app!='so-tay-cong-viec')throw 0;note(_('Khôi phục từ {0}? Dữ liệu đang có trên máy này sẽ được thay bằng dữ liệu trong file.',f.name),_('Khôi phục và thay dữ liệu'),()=>{try{sotay.backup.restore(t);toast(_('Đã khôi phục dữ liệu'))}catch{toast(_('File sao lưu không đúng.'))}});$('set').close();scrollTo(0,0)}catch{toast(_('File sao lưu không đúng.'))}};
+
+/* khởi động */
+async function bootDesk(){desk=await claude.use('desktop').catch(()=>null);
+ if(desk?.window){desk.app.dock.setIcon(icon(256)).catch(()=>{});win=await desk.os.platform().catch(()=>'')=='win32';
+  await desk.window.setOptions({width:410,height:660,minWidth:350,minHeight:420}).catch(()=>{});desk.window.place({anchor:'bottom_right',margin:16}).catch(()=>{});
+  const s=await desk.permissions.state().catch(()=>({}));if(s['menu-bar']=='granted')setTray();if(s.notifications=='prompt')note(_('Bật thông báo để được nhắc ở góc màn hình.'),_('Mở cài đặt'),()=>{$('bSet').click();pane(2)});return}
+ const st=await desk?.install?.state().catch(()=>'');if(st=='available'||st=='installed'){const b=$('bInstall');b.hidden=false;const nd=b.firstChild,k=st=='installed'?'Mở app':'Cài thành app';STAT.find(x=>x[0]===nd)[1]=k;nd.nodeValue=_(k);b.onclick=()=>(st=='installed'?desk.install.open?.():desk.install.request())?.catch(()=>toast(_('Chưa mở được hộp cài đặt. Thử lại.')))}}
+function local(m){mode='local';try{tasks=JSON.parse(LS.get('st-tasks')||'[]');cfg=norm(JSON.parse(LS.get('st-cfg')||'{}'))}catch{}ready=true;look();if(m)note(_(m));draw()}
+async function boot(){try{cfg=norm({...cfg,...JSON.parse(LS.get('st-look')||'{}')})}catch{cfg=norm({})}look();draw();if(!window.claude?.use)return local('Dữ liệu chỉ lưu trên trình duyệt này.');
+ claude.use('mcp').then(m=>mcp=m).catch(()=>{});claude.use('downloads').then(m=>{dl=m;$('oX').hidden=!m}).catch(()=>{});
+ const slow=setTimeout(()=>{if(!ready)note(_('Tải lâu hơn bình thường. Tải lại trang.'))},1e4);
+ const[d,u]=await Promise.all([claude.use('db').catch(()=>null),claude.use('user').catch(()=>null)]);uid=await u?.id().catch(()=>null);
+ if(!d||!uid){clearTimeout(slow);local('Chưa kết nối được nơi lưu trữ. Tắt chế độ ẩn danh rồi mở lại.');bootDesk();return}
+ db=d;let c1=false,t1=false;const up=()=>{if(c1&&t1&&!ready){ready=true;clearTimeout(slow);$('note').hidden=true;draw();check();bootDesk()}else draw()};
+ const fail=()=>{clearTimeout(slow);note(_('Không tải được nhiệm vụ. Kiểm tra mạng rồi mở lại app.'))};
+ db.doc('data/users/'+uid+'/settings').onSnapshot(s=>{cfg=norm(s.exists?s.data():{});look();c1=true;up()},fail);
+ db.collection(col()).onSnapshot(s=>{const editing=$('list').contains(document.activeElement)&&document.activeElement.tagName=='INPUT';tasks=s.docs.map(x=>({...x.data(),id:x.id}));for(const t of tasks)if(t.sync=='busy'&&!live.has(t.id)){t.sync='error';t.err='Lần ghi trước bị gián đoạn. Bấm Ghi lại.'}t1=true;if(!editing)up()},fail)}
+const live=new Set(),push0=push;push=t=>{live.add(t.id);return push0(t).finally(()=>live.delete(t.id))};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({v:view,d:$('title').value}));
+const init=s=>{if(s?.v)view=s.v;if(s?.d)$('title').value=s.d;boot()};hot?.ready?hot.ready(init):init(hot?.data);
+setInterval(tick,1000);setInterval(check,15000);document.addEventListener('visibilitychange',()=>document.hidden||check());
+}
+</script></body></html>
